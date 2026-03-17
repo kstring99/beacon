@@ -1,0 +1,25 @@
+{
+  "companies": [
+    {
+      "name": "Tesla, Inc.",
+      "ticker": "TSLA",
+      "cik": "0001318605",
+      "aliases": ["Tesla", "Tesla Motors"],
+      "sector": "Automotive / Energy"
+    },
+    {
+      "name": "Apple Inc.",
+      "ticker": "AAPL",
+      "cik": "0000320193",
+      "aliases": ["Apple"],
+      "sector": "Technology"
+    },
+    {
+      "name": "NVIDIA Corporation",
+      "ticker": "NVDA",
+      "cik": "0001045810",
+      "aliases": ["NVIDIA", "Nvidia"],
+      "sector": "Semiconductors"
+    }
+  ]
+}
