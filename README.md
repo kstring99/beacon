@@ -2,129 +2,177 @@
 
 **Point it at any company. Know everything.**
 
-Beacon is a real-time competitive intelligence engine. It monitors multiple public sources, detects material events, and generates intelligence briefs — all from free, public APIs with no authentication required.
+Beacon is a real-time competitive intelligence engine that monitors SEC filings, news, patents, and hiring signals for any public company — then classifies events by impact and generates executive intelligence briefs. Built entirely on free, public APIs with zero authentication required.
 
-## What It Monitors
+```
+$ python main.py brief TSLA --days 30
 
-| Source | API | What It Catches |
-|--------|-----|-----------------|
-| **SEC EDGAR** | EDGAR Submissions | 8-K (material events), 10-K/10-Q (financials), S-1 (IPO), Form 4 (insider trades), SC 13D/G (activist investors) |
-| **News** | Google News RSS, GlobeNewswire, BusinessWire, PRNewswire | M&A, earnings, leadership changes, lawsuits, partnerships |
-| **Patents** | USPTO PatentsView | New patent grants, filing trends, technology signals |
-| **Jobs** | Google News (hiring signals) | Hiring surges, AI team buildout, new offices, layoffs |
+Scanning Tesla, Inc. (TSLA)...
+  [sec]    Found 12 events
+  [news]   Found 28 events
+  [patent] Found 4 events
+  [jobs]   Found 3 events
 
-## Installation
-
-```bash
-pip install -r requirements.txt
+# Beacon Intelligence Brief — Tesla, Inc. (TSLA)
+## Executive Summary
+47 events detected. 3 high-impact events require attention.
+- 🔴 TSLA — 8-K: CEO Compensation Update
+- 🔴 Tesla Acquires Battery Startup for $2.1B
+- 🔴 Tesla Announces 4,000 Layoffs in Austin Plant
 ```
 
-Requires Python 3.12+. The only dependency is `httpx` for async HTTP.
+---
 
-## Usage
+## How It Works
+
+```
+                          ┌──────────────────────┐
+                          │      main.py         │
+                          │   CLI + Orchestrator  │
+                          └──────────┬───────────┘
+                                     │
+                          ┌──────────┴───────────┐
+                          │   asyncio.gather()    │
+                          │  (parallel execution) │
+                          └──┬────┬────┬────┬────┘
+                             │    │    │    │
+                ┌────────────┘    │    │    └────────────┐
+                │                 │    │                  │
+        ┌───────▼──────┐  ┌──────▼───┐ ┌──────▼───┐  ┌──▼───────────┐
+        │  SEC Monitor │  │  News    │ │  Patent  │  │  Jobs        │
+        │  EDGAR API   │  │  4x RSS  │ │  USPTO   │  │  Hiring RSS  │
+        └───────┬──────┘  └──────┬───┘ └──────┬───┘  └──┬───────────┘
+                │                │            │          │
+                └────────┬───────┴─────┬──────┘──────────┘
+                         │             │
+                  ┌──────▼──────┐  ┌───▼──────────────┐
+                  │  detector   │  │  Two-stage        │
+                  │  .py        │  │  classification   │
+                  └──────┬──────┘  │  + escalation     │
+                         │         └──────────────────┘
+                  ┌──────▼──────┐
+                  │  brief.py   │
+                  │  Markdown   │
+                  │  report     │
+                  └─────────────┘
+```
+
+All four monitors execute concurrently. Events pass through a two-stage classification pipeline — first by source-specific rules (form type, keyword matching), then by cross-cutting escalation patterns (M&A, bankruptcy, leadership changes). Output is a prioritized Markdown brief.
+
+---
+
+## Data Sources
+
+| Source | API | Signals Detected | Auth |
+|--------|-----|------------------|------|
+| **SEC EDGAR** | EDGAR Full-Text Submissions | 8-K material events, 10-K/10-Q financials, S-1 IPOs, Form 4 insider trades, SC 13D activist stakes | None |
+| **News** | Google News RSS + GlobeNewswire + BusinessWire + PRNewswire | M&A, earnings, leadership changes, lawsuits, partnerships, product launches | None |
+| **Patents** | USPTO PatentsView | New grants, AI/ML filings, biotech IP, technology trend signals | None |
+| **Jobs** | Google News RSS (hiring keywords) | Hiring surges, AI team buildout, office expansion, layoffs | None |
+
+---
+
+## Event Classification
+
+Events are scored on two dimensions, then sorted by priority:
+
+```
+Category                           Impact
+─────────────────────────          ──────────────────────
+MATERIAL   8-K, M&A, earnings,    🔴 HIGH    Act now
+           lawsuits, leadership
+STRATEGIC  Patents, hiring,        🟡 MEDIUM  Worth reviewing
+           partnerships, launches
+ROUTINE    10-Q, press releases    ⚪ LOW     Background noise
+```
+
+Escalation rules can promote events upward (never downgrade). An innocuous news headline containing "acquisition" or "bankruptcy" gets escalated to MATERIAL/HIGH regardless of its original source classification.
+
+---
+
+## Quick Start
 
 ```bash
-# Full scan — hit all sources at once
+# Install (single dependency)
+pip install -r requirements.txt    # just httpx
+
+# Full scan — all sources, all events
 python main.py scan TSLA
 
-# Generate an intelligence brief
-python main.py brief TSLA
-python main.py brief TSLA -o brief.md    # save to file
+# Generate a Markdown intelligence brief
+python main.py brief TSLA -o brief.md
 
-# Individual sources
+# Query individual sources
 python main.py filings TSLA --days 30
 python main.py patents NVDA --days 90
 python main.py news AAPL --days 7
 
-# Continuous monitoring
+# Continuous monitoring (scans every 60 min, alerts on HIGH events)
 python main.py watch TSLA --interval 60
 ```
 
-## Sample Brief Output
+Requires **Python 3.12+**. The only dependency is [`httpx`](https://www.python-httpx.org/) for async HTTP.
 
-```
-# Beacon Intelligence Brief — Tesla, Inc. (TSLA)
-*Generated 2025-01-15 09:30 | Covering last 30 days*
+---
 
-## Executive Summary
+## Adding Companies
 
-Beacon detected **47 events** for Tesla, Inc. over the last 30 days.
-**3 high-impact events** require attention. Notable: TSLA — 8-K: CEO
-Compensation Update; Tesla Acquires Battery Startup. Sources: sec: 12,
-news: 28, patent: 4, jobs: 3.
-
-## Key Events
-
-- 🔴 **TSLA — 8-K: CEO Compensation Update** (2025-01-14)
-  *Material Event · HIGH*
-
-## SEC Filings
-
-- 🟡 **TSLA — 10-K: Annual Report** (2025-01-10)
-  *Material Event · MEDIUM*
-
-## Hiring Signals
-
-- 🟡 **Tesla Expands AI Team with 200 New Roles** (2025-01-08)
-  *Strategic Signal · MEDIUM*
-```
-
-## Event Classification
-
-Events are scored on two dimensions:
-
-**Category:**
-- `MATERIAL` — 8-K filings, earnings, M&A, leadership changes, lawsuits
-- `STRATEGIC` — Patents, hiring patterns, partnerships, product launches
-- `ROUTINE` — Quarterly filings, routine press releases
-
-**Impact:**
-- `HIGH` — Requires immediate attention
-- `MEDIUM` — Worth reviewing
-- `LOW` — Background noise
-
-## Company Config
-
-Pre-configured companies live in `companies.json`. Add your own:
+Pre-configured companies live in `companies.json`. Add any public company:
 
 ```json
 {
-  "name": "Acme Corp",
-  "ticker": "ACME",
-  "cik": "0001234567",
-  "aliases": ["Acme", "Acme Corporation"],
-  "sector": "Technology"
+  "name": "Moderna, Inc.",
+  "ticker": "MRNA",
+  "cik": "0001682852",
+  "aliases": ["Moderna"],
+  "sector": "Biotechnology"
 }
 ```
 
-Find CIK numbers at [SEC EDGAR Company Search](https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany).
+Find CIK numbers at [SEC EDGAR Company Search](https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany). Unknown tickers still work — Beacon creates a stub and scans news/patents — but adding the CIK unlocks SEC filing data.
 
-## Architecture
+---
+
+## Project Structure
 
 ```
-main.py          CLI interface
-├── monitors/
-│   ├── sec_monitor.py      SEC EDGAR filings
-│   ├── news_monitor.py     RSS news aggregation
-│   ├── patent_monitor.py   USPTO PatentsView
-│   └── jobs_monitor.py     Hiring signal detection
-├── detector.py             Event classification & scoring
-├── brief.py                Markdown brief generation
-├── models.py               Shared data models
-└── companies.json          Company configuration
+beacon/
+├── main.py              CLI interface + async orchestration
+├── models.py            Event, Company dataclasses + enums
+├── detector.py          Two-stage classification + escalation rules
+├── brief.py             Markdown intelligence brief generator
+├── companies.json       Pre-configured company database
+├── requirements.txt     Dependencies (httpx >= 0.27)
+└── monitors/
+    ├── sec_monitor.py   SEC EDGAR full-text submissions
+    ├── news_monitor.py  Multi-feed RSS aggregation + dedup
+    ├── patent_monitor.py USPTO PatentsView API
+    └── jobs_monitor.py  Hiring signal detection via news
 ```
 
-All monitors run concurrently via `asyncio`. No API keys needed.
+---
 
-## Designed for Extension
+## Design Decisions
 
-The MVP uses pure rule-based classification. Future additions:
-- LLM-powered summarization (plug in Claude for executive summaries)
-- Slack/email alerts for high-impact events
-- Historical trend analysis
-- Sentiment scoring on news
-- Web dashboard
+- **Zero API keys** — Every data source is a free, public API. No rate-limit tokens, no OAuth, no vendor lock-in.
+- **Single dependency** — `httpx` handles async HTTP. Everything else is Python standard library (`asyncio`, `dataclasses`, `xml.etree`, `argparse`).
+- **Rule-based classification** — Deterministic, auditable, no model inference cost. Escalation rules are readable Python, not a black box.
+- **Async-first** — All monitors run in parallel via `asyncio.gather()`. A full four-source scan completes in the time of the slowest API call.
+- **Markdown output** — Briefs are plain Markdown — readable in terminal, pasteable into Slack, renderable anywhere.
+
+---
+
+## Roadmap
+
+- [ ] LLM-powered summarization (Claude API for executive summaries)
+- [ ] Slack/email alerting for high-impact events
+- [ ] Historical trend analysis and change detection
+- [ ] Sentiment scoring on news articles
+- [ ] Web dashboard with real-time updates
+
+---
 
 ## Author
 
-Kyle Stringfellow
+**Kyle Stringfellow** — Environmental consultant building multi-source intelligence tools.
+[GitHub](https://github.com/kstring99)

@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Beacon — Real-Time Competitive Intelligence</title>
+    <style>
+        :root {
+            --bg: #0d1117;
+            --surface: #161b22;
+            --border: #30363d;
+            --text: #e6edf3;
+            --text-muted: #8b949e;
+            --accent: #58a6ff;
+            --green: #3fb950;
+            --red: #f85149;
+            --yellow: #d29922;
+            --mono: 'SF Mono', 'Cascadia Code', 'Fira Code', 'JetBrains Mono', monospace;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            background: var(--bg);
+            color: var(--text);
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif;
+            line-height: 1.6;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 960px;
+            margin: 0 auto;
+            padding: 0 24px;
+        }
+
+        /* Header */
+        header {
+            padding: 80px 0 40px;
+            text-align: center;
+        }
+
+        .logo {
+            font-size: 48px;
+            font-weight: 700;
+            letter-spacing: -1px;
+            margin-bottom: 8px;
+        }
+
+        .logo-dot {
+            color: var(--accent);
+        }
+
+        .tagline {
+            font-size: 20px;
+            color: var(--text-muted);
+            font-weight: 400;
+        }
+
+        /* Terminal demo */
+        .terminal {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            margin: 48px 0;
+            overflow: hidden;
+        }
+
+        .terminal-bar {
+            background: var(--border);
+            padding: 10px 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .terminal-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: #484f58;
+        }
+
+        .terminal-dot.r { background: var(--red); }
+        .terminal-dot.y { background: var(--yellow); }
+        .terminal-dot.g { background: var(--green); }
+
+        .terminal-title {
+            flex: 1;
+            text-align: center;
+            color: var(--text-muted);
+            font-size: 13px;
+            font-family: var(--mono);
+        }
+
+        .terminal-body {
+            padding: 24px;
+            font-family: var(--mono);
+            font-size: 14px;
+            line-height: 1.7;
+            overflow-x: auto;
+        }
+
+        .terminal-body .prompt { color: var(--green); }
+        .terminal-body .cmd { color: var(--text); }
+        .terminal-body .dim { color: var(--text-muted); }
+        .terminal-body .high { color: var(--red); }
+        .terminal-body .med { color: var(--yellow); }
+        .terminal-body .accent { color: var(--accent); }
+        .terminal-body .bold { font-weight: 600; }
+
+        /* Sources grid */
+        .section-title {
+            font-size: 28px;
+            font-weight: 600;
+            margin-bottom: 32px;
+            text-align: center;
+        }
+
+        .sources {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 16px;
+            margin: 48px 0;
+        }
+
+        .source-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 24px;
+            transition: border-color 0.2s;
+        }
+
+        .source-card:hover {
+            border-color: var(--accent);
+        }
+
+        .source-icon {
+            font-size: 28px;
+            margin-bottom: 12px;
+        }
+
+        .source-name {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 6px;
+        }
+
+        .source-desc {
+            font-size: 13px;
+            color: var(--text-muted);
+            line-height: 1.5;
+        }
+
+        .source-tag {
+            display: inline-block;
+            margin-top: 12px;
+            font-size: 11px;
+            font-family: var(--mono);
+            color: var(--green);
+            background: rgba(63, 185, 80, 0.1);
+            padding: 2px 8px;
+            border-radius: 4px;
+        }
+
+        /* Features */
+        .features {
+            margin: 64px 0;
+        }
+
+        .feature-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 24px;
+        }
+
+        .feature {
+            padding: 20px 0;
+        }
+
+        .feature-label {
+            font-size: 15px;
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+
+        .feature-text {
+            font-size: 14px;
+            color: var(--text-muted);
+        }
+
+        /* Classification */
+        .classification {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 32px;
+            margin: 48px 0;
+        }
+
+        .class-title {
+            font-size: 20px;
+            font-weight: 600;
+            margin-bottom: 20px;
+        }
+
+        .class-row {
+            display: flex;
+            align-items: baseline;
+            gap: 12px;
+            padding: 8px 0;
+            font-size: 14px;
+        }
+
+        .class-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            flex-shrink: 0;
+            position: relative;
+            top: 1px;
+        }
+
+        .class-dot.high { background: var(--red); }
+        .class-dot.med { background: var(--yellow); }
+        .class-dot.low { background: #484f58; }
+
+        .class-impact {
+            font-family: var(--mono);
+            font-weight: 600;
+            width: 70px;
+            flex-shrink: 0;
+        }
+
+        .class-examples {
+            color: var(--text-muted);
+        }
+
+        /* Quick start */
+        .quickstart {
+            margin: 64px 0;
+            text-align: center;
+        }
+
+        .quickstart code {
+            display: block;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 20px 24px;
+            font-family: var(--mono);
+            font-size: 14px;
+            color: var(--text);
+            text-align: left;
+            margin-top: 24px;
+            line-height: 1.8;
+        }
+
+        .quickstart code .comment { color: var(--text-muted); }
+
+        /* Footer */
+        footer {
+            text-align: center;
+            padding: 64px 0 48px;
+            color: var(--text-muted);
+            font-size: 14px;
+        }
+
+        footer a {
+            color: var(--accent);
+            text-decoration: none;
+        }
+
+        footer a:hover {
+            text-decoration: underline;
+        }
+
+        .github-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 10px 20px;
+            color: var(--text);
+            text-decoration: none;
+            font-size: 15px;
+            font-weight: 500;
+            transition: border-color 0.2s;
+            margin-bottom: 24px;
+        }
+
+        .github-link:hover {
+            border-color: var(--accent);
+            text-decoration: none;
+        }
+
+        .github-link svg {
+            width: 20px;
+            height: 20px;
+            fill: var(--text);
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+
+    <header>
+        <div class="logo">Beacon<span class="logo-dot">.</span></div>
+        <p class="tagline">Point it at any company. Know everything.</p>
+    </header>
+
+    <div class="terminal">
+        <div class="terminal-bar">
+            <div class="terminal-dot r"></div>
+            <div class="terminal-dot y"></div>
+            <div class="terminal-dot g"></div>
+            <span class="terminal-title">beacon</span>
+            <div style="width: 52px;"></div>
+        </div>
+        <div class="terminal-body">
+            <span class="prompt">$</span> <span class="cmd">python main.py brief TSLA --days 30</span><br>
+            <br>
+            <span class="dim">Scanning Tesla, Inc. (TSLA)...</span><br>
+            <span class="dim">&nbsp;&nbsp;[sec]&nbsp;&nbsp;&nbsp;&nbsp;Found 12 events</span><br>
+            <span class="dim">&nbsp;&nbsp;[news]&nbsp;&nbsp;&nbsp;Found 28 events</span><br>
+            <span class="dim">&nbsp;&nbsp;[patent]&nbsp;Found 4 events</span><br>
+            <span class="dim">&nbsp;&nbsp;[jobs]&nbsp;&nbsp;&nbsp;Found 3 events</span><br>
+            <br>
+            <span class="accent bold"># Beacon Intelligence Brief &mdash; Tesla, Inc. (TSLA)</span><br>
+            <span class="dim">Generated 2025-01-15 09:30 &middot; Covering last 30 days</span><br>
+            <br>
+            <span class="bold">47 events detected. 3 high-impact events require attention.</span><br>
+            <br>
+            <span class="high">&nbsp;&nbsp;&#x1F534; TSLA &mdash; 8-K: CEO Compensation Update</span><br>
+            <span class="high">&nbsp;&nbsp;&#x1F534; Tesla Acquires Battery Startup for $2.1B</span><br>
+            <span class="high">&nbsp;&nbsp;&#x1F534; Tesla Announces 4,000 Layoffs in Austin Plant</span><br>
+            <br>
+            <span class="med">&nbsp;&nbsp;&#x1F7E1; TSLA &mdash; 10-K: Annual Report Filed</span><br>
+            <span class="med">&nbsp;&nbsp;&#x1F7E1; Tesla Expands AI Team with 200 New Roles</span><br>
+            <span class="med">&nbsp;&nbsp;&#x1F7E1; Patent: Solid-State Battery Architecture (US12345678)</span><br>
+        </div>
+    </div>
+
+    <h2 class="section-title">Four Sources. Zero API Keys.</h2>
+
+    <div class="sources">
+        <div class="source-card">
+            <div class="source-icon">&#x1F4C4;</div>
+            <div class="source-name">SEC EDGAR</div>
+            <div class="source-desc">8-K material events, 10-K/10-Q financials, S-1 IPOs, Form 4 insider trades, SC 13D activist stakes</div>
+            <div class="source-tag">No auth required</div>
+        </div>
+        <div class="source-card">
+            <div class="source-icon">&#x1F4F0;</div>
+            <div class="source-name">News</div>
+            <div class="source-desc">Google News, GlobeNewswire, BusinessWire, PRNewswire &mdash; M&amp;A, earnings, lawsuits, leadership</div>
+            <div class="source-tag">No auth required</div>
+        </div>
+        <div class="source-card">
+            <div class="source-icon">&#x1F4A1;</div>
+            <div class="source-name">USPTO Patents</div>
+            <div class="source-desc">New grants, AI/ML filings, biotech IP, technology trend signals via PatentsView</div>
+            <div class="source-tag">No auth required</div>
+        </div>
+        <div class="source-card">
+            <div class="source-icon">&#x1F4BC;</div>
+            <div class="source-name">Hiring Signals</div>
+            <div class="source-desc">Hiring surges, AI team buildout, new office expansion, layoff announcements</div>
+            <div class="source-tag">No auth required</div>
+        </div>
+    </div>
+
+    <div class="features">
+        <div class="feature-grid">
+            <div class="feature">
+                <div class="feature-label">Async-First Architecture</div>
+                <div class="feature-text">All four monitors run concurrently via asyncio.gather(). Full scan completes in the time of the slowest API call.</div>
+            </div>
+            <div class="feature">
+                <div class="feature-label">Two-Stage Classification</div>
+                <div class="feature-text">Source-specific rules classify events, then cross-cutting escalation patterns promote high-impact signals.</div>
+            </div>
+            <div class="feature">
+                <div class="feature-label">Single Dependency</div>
+                <div class="feature-text">Just httpx for async HTTP. Everything else is Python standard library. No bloat, no vendor lock-in.</div>
+            </div>
+            <div class="feature">
+                <div class="feature-label">Continuous Watch Mode</div>
+                <div class="feature-text">Monitor any company on a loop with configurable intervals. Alerts fire on HIGH-impact events.</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="classification">
+        <div class="class-title">Event Classification</div>
+        <div class="class-row">
+            <div class="class-dot high"></div>
+            <div class="class-impact" style="color: var(--red);">HIGH</div>
+            <div class="class-examples">8-K filings, M&amp;A, bankruptcy, CEO changes, data breaches, layoffs</div>
+        </div>
+        <div class="class-row">
+            <div class="class-dot med"></div>
+            <div class="class-impact" style="color: var(--yellow);">MEDIUM</div>
+            <div class="class-examples">10-K/10-Q reports, partnerships, product launches, patent grants</div>
+        </div>
+        <div class="class-row">
+            <div class="class-dot low"></div>
+            <div class="class-impact">LOW</div>
+            <div class="class-examples">Routine filings, standard press releases, background noise</div>
+        </div>
+    </div>
+
+    <div class="quickstart">
+        <h2 class="section-title">Get Started</h2>
+        <code>
+            <span class="comment"># Install</span><br>
+            pip install -r requirements.txt<br>
+            <br>
+            <span class="comment"># Scan any company</span><br>
+            python main.py scan TSLA<br>
+            <br>
+            <span class="comment"># Generate an intelligence brief</span><br>
+            python main.py brief TSLA -o brief.md<br>
+            <br>
+            <span class="comment"># Continuous monitoring</span><br>
+            python main.py watch TSLA --interval 60
+        </code>
+    </div>
+
+    <footer>
+        <a href="https://github.com/kstring99/beacon" class="github-link">
+            <svg viewBox="0 0 16 16"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"></path></svg>
+            View on GitHub
+        </a>
+        <br>
+        Built by <a href="https://github.com/kstring99">Kyle Stringfellow</a>
+    </footer>
+
+</div>
+
+</body>
+</html>
